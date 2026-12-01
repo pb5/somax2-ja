@@ -28,7 +28,7 @@ overviewパッチのタブ構成（app1〜3 / max1〜8 / Performance Strategies 
 
 **7. 複数Playerでアンサンブル**　templates 2〜4player / 役割設計 / 相互接続
 
-**8. 録音と提出**　audiorecord / sfrecord~ / DAW録音 / 提出要件
+**8. 録音**　audiorecord / sfrecord~ / DAW録音
 
 **9. 付録**　オブジェクト一覧 / トラブルシューティング / 参考リンク
 
@@ -506,7 +506,7 @@ Player同士の相互Influenceはoverviewのmax7〜8チュートリアルで詳�
 
 💡 相互influenceの強度を低めに設定して始め、徐々に高めながら音楽的変化を観察するのが実験的アプローチとして有効です。
 
-# 8. 録音と提出
+# 8. 録音
 
 ## 8-1 somax.audiorecord
 
