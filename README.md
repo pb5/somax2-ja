@@ -12,7 +12,7 @@ IRCAM Forum Somax2 for Max — 全操作・全パラメータ解説
 
 インストールから起動・コーパス作成・パラメータの詳細設定・複数Playerによるアンサンブルまで、必要な情報を順に解説します。概念図や操作手順・パラメータ表・実験レシピを中心に構成しています。
 
-overviewパッチのタブ構成（app1〜3 / max1〜8 / Performance Strategies / Help Center）に対応した内容を含みます。
+Overview の5つのタブ（App Tutorials ／ Max Tutorials ／ Performance Strategies ／ Help Center ／ Credits）の中身と、Help Center にあるパラメータ一覧（somax_parameter_docs.txt）をもとにしています。
 
 ## 用語対照表（日本語 ／ 画面の英語）
 
@@ -33,73 +33,74 @@ Somax2の画面やメッセージは英語です。このガイドでは画面�
 | 和音の構成音 | chroma | 和声の手がかりになる特徴（12音それぞれの強さ） |
 | 音色 | MFCC | 音色の手がかりになる特徴（v2.7.0以降） |
 | 比べる単位 | atom | pitch・chroma・MFCC・自作ラベルなど、断片どうしを比べるときの単位 |
-| 演奏モード | play mode（reactive ／ continuous） | 入力に反応して弾くか、自分で弾き続けるか |
-| 連続性 | continuity | 直前の位置の近くから次の音を選ぶ強さ |
-| （訳語なし） | Cut ／ Sparse | オン／オフのスイッチ。働きは要確認 |
+| 演奏モード | Mode（reactive ／ continuous） | 入力に反応して弾くか、自分で弾き続けるか |
+| 連続性 | Continuity | 直前に鳴らした断片の続きを選びやすくする強さ（0〜∞） |
+| 途中で切る | Cut（Cut Mid-event） | 鳴っている音（イベント）を途中で切るかどうかのスイッチ |
+| （訳語なし） | Sparse | オン／オフのスイッチ。働きは要確認 |
+| 記憶の長さ | Memory length（n-gram order） | 何個前までの流れを比べるか |
+| タブー | Taboo | 直前に使った断片をしばらく使わない仕組み（実験的機能） |
 | 釣り合い | Balance | internal／external × mel／harm／mfcc の6本の重み |
 | 入力元 | Influence Sources | Player が受け取る入力と特徴を選ぶ表 |
-| 発音確率 | probability | 各ステップで実際に音を出す確率 |
-| 模倣／和声付け／設置展示 | Mimetism ／ Harmonization ／ Installation | overviewのPerformance Strategiesのタブ名 |
-| ひな形 | templates | 1〜4player用パッチの入ったフォルダ |
+| 発音確率 | Probability（Output Probability） | 各ステップで実際に音を出す確率（0〜1） |
+| 模倣／和声付け／設置展示 | Mimetism ／ Harmonization ／ Installation | Performance Strategies タブにある3つのパッチ |
+| ひな形 | Template 1〜4 Players | Player の数ごとのひな形パッチ（Performance Strategies タブ） |
 
 # 目次
 
-**1. システム概念図**　Server / Player / Influencer / Corpus の関係
+**1. 全体の構成**　オブジェクトの役割 / 音の流れ / app と abstraction
 
-**2. インストールと起動**　Package Manager確認・server起動・app1の操作
+**2. インストールと起動**　Package Manager確認・Template 1 Player での起動・コーパスの入口・MIDI出力
 
-**3. コーパスを作る**　midicorpusbuilder / audiocorpusbuilder / 比較
+**3. コーパス（Corpus）**　ファイルと名前 / MIDIから作る / 音声から作る / 演奏しながら作る / 比較
 
-**4. Influencerを接続する**　midiinfluencer / audioinfluencer / OSC接続
+**4. Influencer（入力）**　MidiInfluencer / AudioInfluencer / Player につなぐ
 
-**5. 全パラメータ詳解**　Playerパネルの見方 / play mode / Timeout / Continuity / Quality / Probability / Cut / Sparse / Balance（6本） / Influence Sources / Time Stretch・Beat align・Region Filter / MFCC（音色）と atom
+**5. 全パラメータ詳解**　Playerパネルの見方 / Mode / Cut / Timeout / Continuity / Quality / Probability / Sparse / Taboo / Balance / Memory length / Influence Sources / Time Stretch / Beat / Region / Transposition / MFCC と atom
 
-**6. overviewタブ全解説**　app1〜3 / max1〜8 / Mimetism / Harmonization / Installation
+**6. Overview の全タブ**　App Tutorials / Max Tutorials / Performance Strategies / Help Center / Credits
 
-**7. 複数Playerでアンサンブル**　templates 2〜4player / 役割設計 / 相互接続
+**7. 複数Playerでアンサンブル**　Template 2〜4 Players / 役割の例 / Advanced Players Interaction
 
-**8. 録音**　audiorecord / sfrecord~ / DAW録音
+**8. 演奏の録音**　sfrecord~ / DAW
 
-**9. 付録**　オブジェクト一覧 / トラブルシューティング / 参考リンク
+**9. 付録**　オブジェクト一覧 / Overview対応表 / トラブルシューティング / 参考リンク / 主なメッセージ
 
-# 1. システム概念図
+# 1. 全体の構成
 
-Somax2は複数のコンポーネントが連携して動作します。全体像を把握してから操作を始めましょう。
+## 1-1 オブジェクトの役割
 
-## 1-1 コンポーネントの役割
+Help Center に載っている Somax2 のオブジェクトです。
 
-|                           |                                                                                                                                       |
-|---------------------------|---------------------------------------------------------------------------------------------------------------------------------------|
-| **somax.server**          | 中枢システム。コーパス（Corpus）管理・音楽分析エンジン・生成アルゴリズムを担当。複数のPlayer・Influencerを管理。OSCで通信。必ず最初に起動する。 |
-| **somax.player**          | 実際に音楽を生成・出力するエージェント。コーパスを参照し、パラメータに従って次の音符を選択して演奏する。MIDIまたはオーディオで出力。  |
-| **somax.audioplayer**     | 音声コーパス専用のPlayer。グレイン（grain）合成でオーディオを直接出力。                                                                        |
-| **somax.midiinfluencer**  | 外部MIDIノート（キーボード・MIDI楽器）をServerに送るブリッジ。演奏者の旋律（melodic）・ハーモニー情報をリアルタイム分析。                        |
-| **somax.audioinfluencer** | 外部オーディオ（マイク・ファイル）をServerに送るブリッジ。音声から pitch（音高）・chroma（和音の構成音）を、v2.7.0以降は MFCC（音色）も分析してServerへ。                                  |
-| **Corpus（コーパス）**    | MIDIまたは音声ファイルを分析したデータベース。Playerが音符選択の参照元として使用。.json形式で保存される。                             |
+| オブジェクト | 役割 |
+|---|---|
+| **somax.server** | 全体を動かす中心。Run（active）で時間を進め、テンポとコーパスの保存場所（corpuspath）を持つ |
+| **somax.player** | 演奏するエージェント。コーパスから、いまの状況に合う断片を選んで出力する。音声のコーパスも MIDI のコーパスもこれで鳴らす |
+| **somax.audioinfluencer** | 音声の入力（マイク・音声ファイル）を分析して Player に渡す |
+| **somax.midiinfluencer** | MIDI の入力（キーボード・MIDIファイル）を分析して Player に渡す |
+| **somax.audiorenderer** | Player が選んだ断片を音声として鳴らす部分（Attack・Release・Timestretch Mode・Num Voices などの設定を持つ） |
+| **somax.midirenderer** | Player が選んだ断片を MIDI として出す部分（要確認） |
+| **somax.audiocorpusbuilder** | 音声ファイルからコーパスを作る |
+| **somax.midicorpusbuilder** | MIDI ファイルからコーパスを作る |
+| **somax.audiorecord** | 演奏しながら音声を録り、その場でコーパスにする（3-4） |
+| **somax.regions** | コーパスの範囲（Region）を扱う（要確認） |
+| **somax.filter** | Player の出力をラベルで絞り込む（v2.7） |
+| **somax.atom** | 素材に付けたラベルを atom として扱う（v2.7） |
 
-## 1-2 信号の流れ
+名前の最後に **.app** が付いたもの（somax.server.app、somax.player.app、somax.audioinfluencer.app、somax.midiinfluencer.app、somax.atom.app）は、画面つきですぐ使える版です（1-3）。
 
-基本的な信号フローは以下の通りです：
+## 1-2 音の流れ
 
-- 外部演奏者 → Influencer → Server（分析・記憶）
+- **入力**：Influencer が入力を分析し、Onset（音の出だし）・Pitch（音高）・Chroma（和音の構成音）・MFCC（音色）として出す
+- **受け取り**：Player は Influence Sources（5-4）で、どの Influencer のどの特徴を受け取るかを選ぶ
+- **選択**：Player はコーパスの中から、受け取った特徴と自分の直前の演奏に合う断片を選ぶ。重み付けは Balance（5-3）
+- **出力**：選んだ断片を音声または MIDI で鳴らす。Player 自身の Onset・Pitch・Chroma・MFCC も Outgoing Influences として出ている
+- **時間**：Server が Run で時間（Ticks）を進め、テンポ（Tempo）を管理する
 
-- Player → Server（コーパス参照・次の音符クエリ）→ Player（発音）
+## 1-3 app と abstraction
 
-- Playerの出力が再びServerの内部Influencerとしてフィードバックされる（内部インフルエンス）
-
-💡 ServerはPlayerからも情報を受け取り続けます。PlayerはServerに「今どこにいるか」を常に報告しながら、次の音符をServerに問い合わせています。
-
-## 1-3 Server・Playerの関係
-
-1つのServerに対して複数のPlayerを接続できます。各PlayerはServerに登録された個別のエージェントとして動作します。
-
-- Player同士は直接通信しません。すべてServerを介して情報をやり取りします
-
-- Playerが別のPlayerをInfluencerとして参照するときも、Serverを経由します
-
-- ServerをシャットダウンするとすべてのPlayerが停止します
-
-**⚠ ServerウィンドウとPlayerウィンドウは別ウィンドウで開きます。これらを誤って閉じないよう注意。**
+- **app（.app の付いたオブジェクト）**：画面つき。Template や App Tutorials のパッチはこれでできている。すぐ演奏できる
+- **abstraction（.app の付かないオブジェクト）**：Max でパッチを組むための部品。app と同じことができ、組み合わせを自由に変えられる
+- 両者の違いは Max Tutorials の「6 - Introducing User Interfaces」「7 - UI versus App」で扱われている
 
 # 2. インストールと起動
 
@@ -117,11 +118,11 @@ Somax2は複数のコンポーネントが連携して動作します。全体�
 
 ### overviewパッチを開く
 
-- Package Manager →「Open in Finder」→「Somax2 overview.maxpat」を開く
+- Package Manager →「Open in Finder」→「somax2.overview」を開く
 
-- またはMaxの Extras メニュー →「Somax2 Overview」（追加されていれば）
+- またはMaxの Extras メニュー →「somax2.overview」（追加されていれば）
 
-- overviewが開いたらタブを確認：app1 / app2 / app3 / max1〜8 / Mimetism / Harmonization / Installation / Help Center
+- Overview が開いたら上のタブを確認：App Tutorials ／ Max Tutorials ／ Performance Strategies ／ Help Center ／ Credits（中身は6章）
 
 ## 2-2 起動手順（Template 1 Player を例に）
 
@@ -141,45 +142,34 @@ templates フォルダの1Player用パッチ（ウィンドウ名「Template 1 P
 - 素材が音声ファイルなら Audio、MIDIファイルなら MIDI を押して、コーパスを作る（詳しくは3章）
 - 作ったコーパスは Player1 のコーパスメニューに出る。出てこないときは **refresh** を押す
 
-## 2-4 MIDIアウトプットの設定
+## 2-4 MIDI の出力先
 
-Somax2のMIDI出力先を設定しないと音が聞こえません。Macなら出力先に内蔵の AU DLS Synth を選べば、外部の機器なしで鳴らせます。
+MIDI のコーパスを鳴らすには、MIDI の出力先を選びます。
 
-- app1内の「MIDI output」欄でMIDIポートを選択
+- 出力先のメニューで、Mac 内蔵の **AU DLS Synth 1** を選べば、外部の機器なしで鳴る
+- 外部のシンセや DAW に送る場合は、IAC Driver（Mac）または loopMIDI（Windows）を出力先にする
+- メッセージで指定する場合：`midioutput device "Name of Device"`、チャンネルは `midioutput channel <0..16>`（0 は元のチャンネルのまま）
 
-- 外部音源へ送る場合：IAC Driver（Mac）またはloopMIDI（Windows）を仮想MIDIポートとして使用
+# 3. コーパス（Corpus）
 
-- DAWで受けてSoftSynthを鳴らす場合はDAWのMIDI入力を同じポートに設定
+コーパスは Somax2 の演奏の素材です。MIDI ファイルや音声ファイルを短い断片に区切って分析したもので、Player はこの中から断片を選んで鳴らします。コーパスに何を入れるかで、演奏の性格がほぼ決まります。
 
-**⚠ Windowsはデフォルトで仮想MIDIポートが存在しません。loopMIDI（無料）をインストールしてください。**
+## 3-1 コーパスのファイルと名前
 
-# 3. コーパス（Corpus）を作る
+- コーパスは Server の **corpuspath**（コーパスの保存場所）に、.pickle（または .gz）のファイルとして保存される。音声のコーパスは .wav も一緒に保存される
+- Player のコーパスのメニューには、音声のコーパスは **(A)**、MIDI のコーパスは **(M)** が頭に付いて並ぶ（例：(A) Fabbrizio2c）
+- 新しく作ったコーパスがメニューに出ないときは **refresh** を押す
+- 保存場所を変えるときは Server に `corpuspath /absolute/path/to/folder`
 
-コーパスはSomax2の「楽譜であり記憶」です。MIDIファイルや音声ファイルを分析し、音符・リズム・ハーモニー情報をデータベース化したものです。コーパスの内容がそのままSomax2の演奏スタイルを決定します。
+💡 ファイルやフォルダの名前に日本語や空白が入っていると、うまく読めないことがあります。英数字だけの名前にしてください。
 
-## 3-1 somax.midicorpusbuilder
+## 3-2 MIDI からコーパスを作る
 
-### 基本操作
+- Server パネルの一番下の **Corpus Builders** で **MIDI** を押す（somax.midicorpusbuilder が開く）
+- MIDI ファイルを指定してコーパスを作る
+- Max で組む場合の手順は Max Tutorials の「3 - Building a Corpus」
 
-- Max新規パッチ → \[somax.midicorpusbuilder\] オブジェクトを配置
-
-- MIDIファイルをドラッグ＆ドロップ、またはメッセージ「open」でファイル選択
-
-- メッセージ「build」を送るとコーパス生成開始
-
-- 生成完了後、「write」メッセージで .json ファイルとして保存
-
-- 保存した .json をPlayerの「load corpus」で読み込む
-
-### overviewでの操作（app1・app2タブ）
-
-- app1内またはapp2タブに midicorpusbuilder が組み込まれたパッチあり
-
-- 「Build corpus」ボタンクリック → ファイル選択ダイアログ
-
-- 自動的にビルドして同フォルダに .json を保存するように設定されている場合あり
-
-### MIDIコーパス向け素材の選び方
+### MIDI の素材の選び方
 
 - 単旋律（モノフォニック）から始めると安定しやすい
 
@@ -189,19 +179,11 @@ Somax2のMIDI出力先を設定しないと音が聞こえません。Macなら�
 
 - 自分で打ち込んだMIDIでも問題ない
 
-💡 ファイルパスに日本語・スペースが含まれているとエラーになる場合があります。英数字のみのパスで保存してください。
+## 3-3 音声からコーパスを作る
 
-## 3-2 somax.audiocorpusbuilder
-
-### 基本操作
-
-- \[somax.audiocorpusbuilder\] オブジェクトを配置
-
-- 音声ファイル（.aif / .wav）をドラッグ＆ドロップ
-
-- 「build」メッセージで分析・コーパス生成
-
-- 生成された .json をaudioplayerに読み込む
+- Server パネルの **Corpus Builders** で **Audio** を押す（somax.audiocorpusbuilder が開く）
+- 音声ファイル（.wav ／ .aif）を指定してコーパスを作る
+- 手順は App Tutorials の「2 - Audio Corpus Builder」と、そこからリンクされている Video Tutorial 2
 
 ### 分析の仕組み
 
@@ -215,9 +197,24 @@ audiocorpusbuilderは音声を短い断片（セグメント）に区切り、�
 
 ⚠ v2.6.1以前のSomax2で作ったオーディオコーパスには MFCC が入っていません。audiocorpusbuilder の Version Update で新しい形式に更新できます。
 
-## 3-3 MIDIコーパスとオーディオコーパスの比較
+## 3-4 演奏しながらコーパスを作る（Corpus Recording）
 
-|                    | **MIDIコーパス**                   | **オーディオコーパス**       |
+Player パネルの **Corpus Recording** を使うと、マイクなどの入力を録りながら、その場でコーパスを作れます（somax.audiorecord）。Max Tutorials の「8 - Real Time Corpus Recording」で扱われています。
+
+| やること | メッセージ |
+|---|---|
+| 準備する | `audiorecord initialize <秒数>` |
+| 分析に使う Influencer を選ぶ | `audiorecord source <Influencer名>` |
+| 録る音声の入力を選ぶ | `audiorecord audiodevice "デバイス名"` |
+| 録音の開始・停止 | `audiorecord record <1/0>` |
+| 無音のあいだ止める | `audiorecord autopause <1/0>` |
+| 録ったコーパスを保存する | `savecorpus <コーパス名>`（corpuspath に .wav と .pickle を書き出す） |
+
+⚠ somax.audiorecord は「コーパスを作るための録音」です。Somax2 の演奏を録音して提出するときは、8章の方法を使います。
+
+## 3-5 MIDI のコーパスと音声のコーパスの比較
+
+|                    | **MIDI のコーパス (M)**                   | **音声のコーパス (A)**       |
 |--------------------|------------------------------------|------------------------------|
 | **出力形式**       | MIDIノート列                       | オーディオ（グレイン再生）   |
 | **分析情報**       | pitch（音高）・chroma（和音の構成音） | pitch・chroma、v2.7.0以降は MFCC（音色）も |
@@ -225,75 +222,62 @@ audiocorpusbuilderは音声を短い断片（セグメント）に区切り、�
 | **入力（Influencer）** | MIDI（キーボード・MIDIファイル）でも、オーディオ（マイク・音声ファイル）でもよい | 同左 |
 | **向いている素材** | 旋律（melodic）・和音の明確な音楽             | テクスチャー・環境音・声     |
 | **リアクティブ性** | 旋律・ハーモニー追従が精密         | タイムブレンドが自然         |
-| **使うPlayer**     | somax.player (MIDI out)            | somax.audioplayer            |
+| **鳴らす Player** | somax.player | somax.player（音声は audiorenderer が鳴らす） |
 
-# 4. Influencerを接続する
+# 4. Influencer（入力）
 
-InfluencerはSomax2を外部音楽入力に「反応」させるためのブリッジです。これを使わない場合、Somax2は内部インフルエンス（自己参照）のみで自律演奏します。
+Influencer は、外からの入力を分析して Player に渡す入口です。Influencer を使わなくても Player は演奏できますが、そのときは自分の直前の演奏（internal）だけを手がかりにします。
 
-## 4-1 somax.midiinfluencer
+## 4-1 MidiInfluencer
 
-### 配置と接続
+### 画面
 
-- \[somax.midiinfluencer\] を配置
+- **Enabled**：オンにすると入力を受け付ける
+- **MIDI In**：キーボードなどからの入力を使う
+- **MIDI File** ／ **Read**：MIDI ファイルを読み込んで再生し、入力として使う
+- **Onset ／ Pitch ／ Chroma**：入力から取り出した特徴の表示
+- **MIDI Out**：入力した音を鳴らす出力先（例：AU DLS Synth 1）
 
-- 左インレット → MIDIノート入力を接続（\[notein\]、MIDIコントローラなど）
+### 設定（Settings）
 
-- オブジェクト内のServerアドレス設定でServerのポートを指定（デフォルト: 4765）
+| 項目 | メッセージ | 内容 |
+|---|---|---|
+| Onset Limiter | `midiinfluencer onsetlimit <ms>` | 出だしとみなす間隔の下限 |
+| Chord Onset Threshold | `midiinfluencer chordthreshold <ms>` | この時間内に弾いた音を1つの和音とみなす |
+| Continuous Chroma | `midiinfluencer continuouschroma <0/1>` | 和音の構成音を出だしのたびではなく連続して送る |
 
-- 接続後、ServerウィンドウでInfluencerとして登録されていることを確認
+## 4-2 AudioInfluencer
 
-- 演奏するとSomax2がリアルタイムに反応
+### 画面
 
-### 分析している情報
+- **Enabled**：オンにすると入力を受け付ける
+- **Audio In**：マイクなどの入力を使う
+- **Audio File** ／ **Read**：音声ファイルを読み込んで再生し、入力として使う
+- **Onset ／ Pitch ／ Chroma ／ MFCC**：入力から取り出した特徴の表示
+- **Audio Out**、**Pan**、**Delay**、**Gain**：入力した音をそのまま聞くための出力
 
-- 直近のピッチ（旋律情報）
+⚠ Max のオーディオがオフだと動きません（「Audio output is not enabled!」と出る）。
 
-- 直近の和音・音程関係（ハーモニー情報）
+### 分析のしかた
 
-- 演奏のリズム・タイミング
+- **音高（Pitch）**：Yin というアルゴリズムで取り出す（`yinminfreq`、`yinquality` などで調整）
+- **出だし（Onset）**：Yin か Bonk のどちらかで検出する（`audioinfluencer onsetmethod <yin/bonk/external>`）
+- **和音の構成音（Chroma）**：`audioinfluencer continouschroma <0/1>` で連続して送るかを選ぶ
+- **音色（MFCC）**：v2.7 から（5-6）
 
-💡 MIDIコントローラで演奏しながらSomax2の反応を観察すると、どのパラメータが何に効いているかが実感しやすいです。
+## 4-3 Player につなぐ
 
-## 4-2 somax.audioinfluencer
+Influencer を用意しただけでは Player は反応しません。Player パネルの **Influence Sources**（5-4）で、使う Influencer を選びます。
 
-### 配置と接続
-
-- \[somax.audioinfluencer\] を配置
-
-- 左インレット → オーディオ信号を接続（adc~ でマイク入力、sfplay~ でファイル）
-
-- DSPをオンにする（option+/ または MaxウィンドウのDSPボタン）
-
-- MIDIinfluencer同様にServerポートを設定して接続
-
-**⚠ audioinfluencerはDSPがオンでないと動作しません。起動時に必ず確認してください。**
-
-### 分析している情報
-
-- pitch（音高）：旋律（melodic）の手がかり
-
-- chroma（和音の構成音）：和声（harmonic）の手がかり
-
-- MFCC（音色）：v2.7.0以降。声やギターの音色の違いを手がかりにできる（5-6）
-
-マイクで入れた音も、Somax2はまず pitch と chroma に置き換えて受け取ります。v2.7.0以降は、これに音色（MFCC）が加わります。
-
-## 4-3 OSCによる接続確認
-
-Somax2はOSCプロトコルで通信します。接続トラブル時は以下を確認：
-
-- ServerウィンドウのInfluencer一覧に登録されているか
-
-- InfluencerとServerのポート番号が一致しているか（デフォルト4765）
-
-- Maxのネットワーク設定でlocalhostへのUDP通信が許可されているか
-
-- 複数のSomax2インスタンスを起動する場合は異なるポートを使用
+| やること | メッセージ |
+|---|---|
+| N 行目の入力元を選ぶ | `router N source <入力元の名前>` |
+| N 行目を使う／使わない | `router N enable <1/0>` |
+| 入力元を消す | `router N clear` ／ `router clearall` |
 
 # 5. 全パラメータ詳解
 
-Playerウィンドウで操作できるパラメータをすべて解説します。各パラメータは独立して機能しますが、組み合わせで音楽的効果が大きく変わります。
+Player で操作できるパラメータです。画面の名前に加えて、Help Center の somax_parameter_docs.txt にあるメッセージ名と値の範囲を書いています。
 
 ## 5-0 Playerパネルの見方（v2.7）
 
@@ -310,28 +294,33 @@ Template 1 Player の Player1 パネルは、上から次の順に並んでい�
 | 出力される特徴 | Outgoing Influences | Player1 自身の Onset・Pitch・Chroma・MFCC |
 | 出力 | Output Control | Attack・Release・Pan・Width・Gain、Audio Out |
 
-## 5-1 再生制御（Player Controls の右側）
+## 5-1 演奏のしかた（Mode・Cut・Timeout）
 
-| 画面の名前 | 見え方 | 説明 |
+| 画面の名前 | メッセージ（値） | 説明 |
 |---|---|---|
-| **play mode**（Reactive の表示） | 左右の < > で切り替え | Reactive：入力（Influencer）に反応して演奏を進める。ほかのモード名と動きは要確認 |
-| **Timeout** | 数値＋スイッチ（テンプレートでは 2.00、オン） | 入力が途切れてから止まるまでの時間（秒）と思われる。要確認 |
-| **Continuity** | 数値（テンプレートでは 1.50） | 直前に鳴らした位置の続きを選びやすくする強さ。値の範囲は 0〜1 ではない（1.50 が入っている）。範囲は要確認 |
+| **Mode**（Reactive の表示） | `mode <"continuous" / "reactive">` | reactive：入力（Influencer）に反応して演奏を進める。continuous：入力がなくても演奏を続ける。画面では < > で切り替える |
+| **Cut** | `cut <1/0>` | 正式名は Cut Mid-event。鳴っている音（イベント）を、次の音が出るときに途中で切るかどうか |
+| **Timeout** | `timeoutenable <1/0>`、`timeout <0..∞>` | 入力が途切れてから演奏を止めるまでの時間。スイッチで有効／無効を切り替える（テンプレートでは 2.00） |
+| （Settings 内） | `recombine <0/1>` | Timeout 後の振る舞い（Timeout Behaviour） |
+| （Settings 内） | `timeoutrelease <0..∞>` | Timeout で止めるときの消え方の長さ。0 で従来どおり |
+| （Settings 内） | `midinotebynote <0/1>` | MIDI Reactive Mode。MIDI の1音ごとに反応するか |
 
-## 5-2 Quality ／ Probability ／ Cut ／ Sparse
+## 5-2 選び方（Continuity・Quality・Probability・Sparse・Taboo）
 
-| 画面の名前 | 見え方 | 説明 |
+| 画面の名前 | メッセージ（値） | 説明 |
 |---|---|---|
-| **Quality** | off ／ 数値 | 候補にする断片の「合い具合」の下限。高くすると候補が減り、止まりやすくなる |
-| **Probability** | off ／ 数値 | 各ステップで実際に音を出す確率。下げると休みが増える |
-| **Cut** | スイッチ（オン／オフ） | 数値ではなくスイッチ。何が切り替わるかは要確認 |
-| **Sparse** | スイッチ（オン／オフ） | 数値ではなくスイッチ。何が切り替わるかは要確認 |
+| **Continuity** | `continuity <0..∞>` | 正式名は Continuity Factor。直前に鳴らした断片の続きを選びやすくする強さ。上限はない（テンプレートでは 1.50） |
+| **Quality** | `quality <0..∞>` | 正式名は Quality Threshold。候補にする断片の合い具合の下限。上げると候補が減り、止まりやすくなる。off で制限なし |
+| **Probability** | `outputprobability <0..1>` | 正式名は Output Probability。各ステップで実際に音を出す確率。下げると休みが増える |
+| **Sparse** | `sparse <1/0>` | オン／オフのスイッチ。働きはパラメータ一覧に説明がない（要確認） |
+| （Settings 内） | `enforcetaboo <1/0>` | Enforce Taboo。直前に使った断片をしばらく使わないようにする |
+| （Settings 内） | `outputfrom <1/0>` | Output Selection（要確認） |
 
-⚠ 以前の版では Cut と Sparse を「0〜1 の値」として説明していましたが、v2.7 の画面ではオン／オフのスイッチです。
+💡 Taboo は実験的機能（Experimental）です。何個の断片のあいだ使わないかは `tabooduration <0..∞>`（0 で無効）。
 
-## 5-3 Balance：influence の6本のスライダー【最重要】
+## 5-3 Balance：influence の重み【最重要】
 
-Player Controls の **Balance** に、6本のスライダーがあります。左の3本が internal（自分の演奏を手がかりにする）、右の3本が external（入力を手がかりにする）です。それぞれ mel（旋律＝pitch）、harm（和声＝chroma）、mfcc（音色）の重みです。
+Player Controls の **Balance** に、6本のスライダーがあります。左の3本が internal（自分の直前の演奏を手がかりにする）、右の3本が external（入力を手がかりにする）です。それぞれ mel（旋律＝pitch）、harm（和声＝chroma）、mfcc（音色）の重みです。
 
 | 色 | 画面の名前 | 手がかり | テンプレートの値 |
 |---|---|---|---|
@@ -342,9 +331,14 @@ Player Controls の **Balance** に、6本のスライダーがあります。�
 | 🟦 青 | external **harm** | 入力の和声 | 0.5 |
 | 🟦 水色 | external **mfcc** | 入力の音色 | 0.5 |
 
-- スライダーの下の数字（▸2）は **Memory length**：どれだけ前までの流れを手がかりにするか（要確認）
-- その下の **Pitch match**（mod12）は、音高を比べるときにオクターブ違いを同じ音とみなす設定と思われる（要確認）
-- 以前の版の「4レイヤー（緑・紫・赤・青）」は、v2.7 では mfcc の2本が加わって6本になっています
+スライダーの下の設定は、パラメータ一覧では次の名前です（mel・harm の4本ぶん。mfcc の2本はパラメータ一覧にまだ載っていません）。
+
+| 画面 | メッセージ | 説明 |
+|---|---|---|
+| 各スライダーの値 | `weights <0..1> <0..1> <0..1> <0..1>` | internal mel・internal harm・external mel・external harm の重み |
+| スライダーの on／off | `selfmelodicenable`、`selfharmonicenable`、`melodicenable`、`harmonicenable` | 層ごとに使う／使わない |
+| **Memory length**（▸2） | `selfngramorder` など `<1..∞>` | 何個前までの流れを比べるか（n-gram の長さ）。大きいほど長いフレーズで一致を探す |
+| （Settings 内） | `selfpeakdecay` など `<1..∞>` | Decay Time。手がかりが効き続ける時間 |
 
 ### 組み合わせの出発点（目安）
 
@@ -359,34 +353,34 @@ Player Controls の **Balance** に、6本のスライダーがあります。�
 
 ## 5-4 Influence Sources：どの入力を受け取るか
 
-Player1 パネルの一番上の表です。行ごとに入力元を選び、列で受け取る特徴を選びます。
+Player パネルの一番上の表です。行ごとに入力元を選び、列で受け取る特徴を選びます。
 
-| 列 | 意味 |
-|---|---|
-| 入力元のメニュー | AudioInfluencer、MidiInfluencer など。使わない行は &lt;None&gt; |
-| **P** | Pitch（音高） |
-| **O** | Onset（音の出だし） |
-| **C** | Chroma（和音の構成音）。数値は重み（テンプレートでは 1.0） |
-| **CO** | 要確認 |
-| **M** | MFCC（音色）。数値は重み（テンプレートでは 1.0） |
-| **delay** | 入力を遅らせる量と思われる（要確認） |
-| **i/o** | 要確認 |
-
-P・O・C・M の並びは、Influencer パネルと Outgoing Influences に出ている4つの表示（Onset・Pitch・Chroma・MFCC）と対応しています。
-
-## 5-5 時間・範囲の設定
-
-| 画面の名前 | 場所 | 説明 |
+| 列 | メッセージ | 意味 |
 |---|---|---|
-| **Time Stretch** | Player1 | 再生速度。Manual で数値（テンプレートでは 1.00）を指定、Reset で戻す |
-| **Beat align** | Player1 | 拍に揃えるスイッチ |
-| **Tempo** | Server | テンポ（テンプレートでは 120） |
-| **External Tempo Source** | Server | テンポを外から受け取るときの入力元 |
-| **Beat Tracking Active** | Server | 入力から拍を検出してテンポを追う |
-| **Tap with Spacebar** | Server | スペースキーでテンポを叩いて入れる |
-| **Region Filter** | Player1 | 波形の上で、コーパスのどの範囲を使うかを決める。Enabled／Editable の 1〜6 で範囲を切り替える |
-| **State** | Player1 | 「0 / 235」のように表示。いま使っている断片の番号／断片の総数と思われる（要確認） |
-| **Number of matches** | Player1 | 特徴ごとに、いま候補になっている断片の数 |
+| 入力元のメニュー | `router N source <名前>` | AudioInfluencer、MidiInfluencer など。使わない行は &lt;None&gt; |
+| **P** | `router N pitch <1/0>` | Pitch（音高）を受け取るか |
+| **O** | `router N onset <1/0>` | Onset（音の出だし）を受け取るか |
+| **C** | `router N chroma <0..1>` | Chroma（和音の構成音）の重み |
+| **CO** | `router N chromaonset <1/0>` | Chroma Onset。和音の変わり目を出だしとして受け取るか |
+| **M** | （パラメータ一覧に記載なし） | MFCC（音色）の重み（v2.7） |
+| **delay** | （記載なし） | 要確認 |
+| **i/o** | `router N enable <1/0>` と思われる | その行を使うか（要確認） |
+| **limiter** | `router limiter <0..1000>` | Onset Limiter。出だしとみなす間隔の下限（ms） |
+
+## 5-5 時間・範囲・移調
+
+| 画面の名前 | メッセージ（値） | 説明 |
+|---|---|---|
+| **Time Stretch** | `timestretchmode <1/0>`、`timestretch` | 再生速度。Manual で数値（テンプレートでは 1.00）を指定、Reset で戻す |
+| **Beat align** | `beat enabled <1/0>` | 正式名は Beat Phase Filter。拍の位置が合う断片を選びやすくする |
+| （Settings 内） | `beat gridsize <1..∞>`、`beat factor <0..∞>`、`beat hardfilter <1/0>`、`beat round <1/0>` | 拍のグリッドの細かさ、効き具合、合わない断片を完全に除くか、丸め方 |
+| **Tempo**（Server） | `tempo <1..∞>` | テンポ。手で設定すると Tempo Source は None に戻る |
+| **External Tempo Source**（Server） | `temposource <Player名 / Influencer名>` | テンポを Player や Influencer から受け取る |
+| **Tap with Spacebar**（Server） | `enabletap <1/0>` | スペースキーでテンポを叩いて入れる |
+| **Region Filter** | `region enabled <1..6> <1/0>`、`region bounds <1..6> <開始ms> <終了ms>` | コーパスのどの範囲を使うかを、6つまで決める。Editable で波形の上で範囲を動かせる |
+| **State** | — | 「0 / 235」のように表示（要確認） |
+| **Number of matches** | — | 特徴ごとに、いま候補になっている断片の数 |
+| （Settings 内） | `transpositions <-5..6> ...`、`transpositionbias <0..1>` | 移調して使ってよい幅（-5〜+6半音）と、移調をどれだけ許すか |
 
 ## 5-6 MFCC（音色）と atom【v2.7.0以降】
 
@@ -419,258 +413,148 @@ MFCC（Mel-Frequency Cepstral Coefficients、メル周波数ケプストラム�
 - Player1 の **Outgoing Influences**：MFCC の表示（Player1 自身の音色）
 - **AudioInfluencer**：MFCC の表示（入力の音色）。MidiInfluencer には MFCC の表示がありません
 
-# 6. overviewタブ全解説
+# 6. Overview の全タブ
 
-Somax2 overviewパッチには多くのタブがあります。各タブの内容と目的を解説します。
+Overview（somax2.overview）の上に5つのタブがあります。
 
-## 6-1 appチュートリアル
+## 6-1 App Tutorials：画面つきの Somax2 を使う
 
-### app1 — 最もシンプルな構成
+Somax2 を「アプリ」としてすぐ使うためのチュートリアルです。終えたら Max Tutorials と Performance Strategies に進むよう案内されています。
 
-- 1 Server + 1 Player のシンプルな構成
+| パッチ | 内容 | 動画 |
+|---|---|---|
+| **1 - First Steps with Somax2** | 全体の流れ。音声と MIDI の入力にすぐ反応させてみる | Video Tutorial 1 |
+| **2 - Audio Corpus Builder** | 自分の音声素材からコーパスを作り、それで演奏する | Video Tutorial 2 |
+| **3 - Script your Environment** | 自分用の環境を用意し、メッセージでパラメータを動かす | — |
+| **4 - Save and Load Presets** | Player のパラメータを保存し、演奏中に呼び出す | Video Tutorial 4 |
+| **5 - Using Custom Labels** | Reaper ／ Audacity でラベルを付け、コーパスを作り、ラベルで絞り込んで演奏する | Video Tutorial 5 |
 
-- server起動→corpus読み込み→playの基本フローを学ぶ
+## 6-2 Max Tutorials：部品（abstraction）で組む
 
-- MIDIアウトプット設定が含まれる
+Somax2 を Max のライブラリとして使い、自分でパッチを組むためのチュートリアルです。app と同じことができ、組み合わせを自由に変えられます。
 
-- 初めて使うときはここから始める
+| パッチ | 内容（タイトルから） |
+|---|---|
+| **1 - Basic Workflow** | 基本の流れ |
+| **2 - Introducing Parameters** | パラメータの紹介 |
+| **3 - Building a Corpus** | コーパスを作る |
+| **4 - Mastering Somax Interaction Parameters** | 反応のしかたを決めるパラメータ |
+| **5 - Advanced Players Interaction** | Player どうしのやりとり |
+| **6 - Introducing User Interfaces** | 画面（UI）の部品 |
+| **7 - UI versus App** | UI と app の違い |
+| **8 - Real Time Corpus Recording** | 演奏しながらコーパスを作る（3-4） |
 
-### app2 — MIDIPlayer詳細
+## 6-3 Performance Strategies：ひな形とレシピ
 
-- MIDIコーパス（Corpus）に特化した詳細設定
+演奏の出発点になるひな形（Templates）と、特定の振る舞いを作るためのレシピ（Performance Strategies）が入っています。
 
-- MIDIチャンネル設定・複数コーパスのマッピング
+| 区分 | パッチ | 内容 |
+|---|---|---|
+| Templates | **Template 1 Player** | Server・Player 1つ・AudioInfluencer・MidiInfluencer の基本形（2-2） |
+| Templates | **Template 2 ／ 3 ／ 4 Players** | Player を2〜4つにしたもの（7章） |
+| Performance Strategies | **Mimetism** | 入力を「まねる」振る舞いのレシピ |
+| Performance Strategies | **Harmonization** | 入力に「和声を付ける」振る舞いのレシピ |
+| Performance Strategies | **Installation** | 展示のように「自分で鳴り続ける」振る舞いのレシピ |
 
-- より細かいMIDI出力設定が可能
+Mimetism・Harmonization・Installation で、どのパラメータをどう設定しているかは各パッチの中に書かれています（要確認）。
 
-### app3 — オーディオPlayer
+## 6-4 Help Center：リファレンス
 
-- somax.audioplayerを使ったオーディオ出力
+- **Max Abstractions**：12のオブジェクトの説明（付録A）
+- **Max Application**：5つの .app の説明
+- **Parameters Documentation**：somax_parameter_docs.txt。全パラメータのメッセージ一覧（このガイドの5章と付録Eのもと）
 
-- グレイン（grain）合成パラメータ（grain size、overlap）が調整可能
+## 6-5 Credits
 
-- somax.audiorecordで演奏録音が可能
-
-- DSPオンが必須
-
-## 6-2 maxチュートリアル（max1〜max8）
-
-MaxのPatchingレベルでSomax2をカスタマイズする方法を学ぶ上級チュートリアルです。
-
-|                |                                                                                                            |
-|----------------|------------------------------------------------------------------------------------------------------------|
-| **max1〜max2** | server・playerのOSC接続のカスタマイズ。メッセージの種類と書式。serverへの直接コマンド送信。                |
-| **max3〜max4** | corpusbuilderのパラメータ設定（分析の詳細度、セグメント設定など）。コーパスをMax内で動的に切り替える方法。 |
-| **max5〜max6** | influencerの応用（複数ソース同時使用、フィルタリング、state/regionへのマッピング）。                       |
-| **max7〜max8** | 複数Playerの相互接続パターン。PlayerがPlayerをInfluencerとして参照するパッチの組み方。                     |
-
-💡 maxチュートリアルはapp/Performanceで基本操作を身につけてから取り組むことを推奨します。OSCメッセージの知識があると理解しやすいです。
-
-## 6-3 Performance Strategies — Mimetism（模倣）
-
-演奏者の旋律（melodic）・リズム・ハーモニーをSomax2が模倣・反響するアプローチです。演奏者がリードし、Somax2がシャドウ（影）として追いかけます。
-
-### パラメータの傾向
-
-- 外部インフルエンス（赤・青）：高め
-
-- play mode：reactive
-
-- continuity：中〜高（旋律線の一貫性を保つ）
-
-- timeout：やや短め（演奏者の停止にすぐ反応）
-
-- beat alignment：演奏者のリズムに合わせるためonが効果的
-
-### 音楽的特徴と使いどころ
-
-演奏者と「会話」するようなインタラクションが生まれます。演奏者が出すフレーズをSomax2がエコー・変形・応答します。デュエット形式のライブパフォーマンスに適しています。
-
-## 6-4 Performance Strategies — Harmonization（和声付け）
-
-演奏者の旋律に対してSomax2がコード・ハーモニーを付ける役割を担うアプローチです。
-
-### パラメータの傾向
-
-- 外部ハーモニー（青）：特に高く設定
-
-- 外部旋律（赤）：低め（旋律の模倣より和声付けを優先）
-
-- MIDIコーパスに和声（harmonic）的コンテンツを使用（ピアノ曲、弦楽曲など）
-
-- probability：やや抑えて伴奏が主張しすぎないように
-
-### 音楽的特徴と使いどころ
-
-旋律楽器（ヴァイオリン、フルートなど）の演奏にリアルタイムで伴奏を付けるイメージです。コーパスのジャンル（クラシック、ジャズなど）を変えることで和声の色彩が変わります。
-
-**⚠ Harmonizationはコーパスの品質に大きく依存します。和音情報が明確なMIDIファイルを使用してください。**
-
-## 6-5 Performance Strategies — Installation（インスタレーション）
-
-演奏者がほぼ不在でもSomax2が自律的に音楽を生成し続けるアプローチです。展示空間やアンビエント環境に適しています。
-
-### パラメータの傾向
-
-- play mode：continuous（自律演奏）
-
-- 内部インフルエンス（緑・紫）：高め
-
-- 外部インフルエンス（赤・青）：低め〜ゼロ
-
-- continuity：高め（長いフレーズの流れを維持）
-
-- probability：低め（間（ま）の多いサウンドスケープ）
-
-### 音楽的特徴と使いどころ
-
-展示作品・自動演奏装置のプロトタイプとして機能します。複数のPlayerをInstallationモードで並列起動すると重層的なテクスチャーが生まれます。
-
-## 6-6 Help Center
-
-overviewのHelp Centerタブはドキュメント・FAQ・IRCAMフォーラムへのリンクを提供します。英語ドキュメントですが、パラメータの定義を直接確認するのに使えます。
+Somax2 の概要と開発者。開発は IRCAM の Music Representation チーム（Joakim Borg、Marco Fiorini ほか）。
 
 # 7. 複数Playerでアンサンブル
 
-Somax2パッケージの「templates」フォルダには1〜4Player用のpatchが用意されています。複数Playerを使うとSomax2同士が互いを参照し合う「対話」が生まれます。
+## 7-1 Template 2〜4 Players
 
-## 7-1 templatesフォルダの場所
+Overview → Performance Strategies → **Template 2 Players**（3、4 も同じ）を開きます。Player が2〜4つ並んだひな形です。
 
-- Package Manager →「Open in Finder」でSomax2フォルダを開く
+- 起動のしかたは Template 1 Player と同じ（2-2）。Server の Run、オーディオのオン、各 Player のコーパスと Enable
+- Player ごとに違うコーパスを選ぶと、役割の違いが出しやすい
+- 改造するときは、ひな形を別名で保存してから変える
 
-- 「templates」フォルダを確認：
+## 7-2 役割の例
 
-  - somax2-1player.maxpat → ソロ用
+次は、Balance（5-3）と Influence Sources（5-4）の組み合わせで考えられる役割の例です。Influence Sources で別の Player を入力元に選べるかは要確認です。
 
-  - somax2-2players.maxpat → 2人用
+| 役割 | 考え方 |
+|---|---|
+| **リード＋フォロー** | Player1 は internal を高めにして自分の流れで弾く。Player2 は Player1 を入力元にして追いかける |
+| **対話** | 2つの Player が互いを入力元にする |
+| **旋律＋和声** | 一方は external mel を、もう一方は external harm を高くする |
+| **重ねる** | 全 Player を continuous にして、違う素材のコーパスで層を作る |
+| **人＋2つの Player** | 演奏者の入力を、2つの Player がそれぞれ別の手がかり（旋律／和声）で受け取る |
 
-  - somax2-3players.maxpat → 3人用
+## 7-3 Player どうしのやりとり
 
-  - somax2-4players.maxpat → 4人用
+Max Tutorials の「5 - Advanced Players Interaction」で扱われています。テンポは Server の `temposource <Player名>` で、ある Player に合わせられます。
 
-**⚠ テンプレートは直接編集せず、自分のフォルダにコピーしてから使用してください。**
+# 8. 演奏の録音
 
-## 7-2 2Player構成の起動
+Somax2 の演奏を録音して残す方法です。somax.audiorecord はコーパスを作るための録音なので（3-4）、演奏の録音には使いません。
 
-- somax2-2players.maxpatを自分のフォルダにコピーして開く
+## 8-1 sfrecord~（Max 標準）
 
-- DSPをオン
+- `[sfrecord~ 2]` を置く（ステレオの場合）
+- Somax2 の最終的な音声出力を sfrecord~ の入力へつなぐ
+- `open ファイル名.wav` で保存先を決める
+- `1` で録音開始、`0` で停止
 
-- server起動 → Player1・Player2のウィンドウを開く
+💡 録ったらすぐ再生して、音が入っているか、割れていないかを確かめてください。
 
-- 各Playerに異なるコーパス（Corpus）を読み込む（音楽的対比を作るとよい）
+## 8-2 DAW で録音する
 
-- 各PlayerのInfluencer設定：Player2がPlayer1の出力を外部インフルエンス（external influence）として参照するように設定（またはその逆）
+- MIDI のコーパス：Max の MIDI 出力を DAW の MIDI トラックへ送り、DAW のソフトシンセで鳴らして録音する
+- 音声：Max の音声出力を、BlackHole などの仮想オーディオデバイスで DAW の入力へ送る（IAC Driver は MIDI 専用なので音声には使えない）
 
-- 両方start → Somax2のアンサンブルが始まる
-
-## 7-3 役割設計のパターン
-
-|                            |                                                                                                                                 |
-|----------------------------|---------------------------------------------------------------------------------------------------------------------------------|
-| **リード＋フォロー**       | Player1：内部influence高め（自律リード）。Player2：Player1を外部influenceとして参照（追従フォロー）。リーダーとシャドウの関係。 |
-| **対話型**                 | Player1とPlayer2が互いを外部influenceとして参照。影響しあいながら発展する対称的な会話。                                         |
-| **旋律（melodic）＋ハーモニー**       | Player1：Mimetismモード（旋律担当）。Player2：Harmonizationモード（和声付け担当）。コーパスも役割に合わせて選択。               |
-| **インスタレーション多重** | 全PlayerをInstallationモードに設定。互いを薄く参照しながら長時間自律演奏。コーパスのテクスチャーを変えて音の層を作る。          |
-| **ヒューマン＋2 Somax2**   | Influencer経由でリアル演奏者がServerに入力。2つのSomax2 Playerがそれぞれ異なる側面（旋律/和声）で反応。トリオ構成。             |
-
-## 7-4 Player同士の相互参照（max7〜8の内容）
-
-Player同士の相互Influenceはoverviewのmax7〜8チュートリアルで詳しく扱われます。OSCメッセージでPlayer Aの出力をPlayer BのInfluencerとして登録する設定です。
-
-- Serverウィンドウで各Playerの出力をInfluencerとして登録
-
-- 重みを変えることで「どのくらい互いに影響しあうか」を調整
-
-- 影響が強すぎると同期しすぎてモノトニックになる点に注意
-
-💡 相互influenceの強度を低めに設定して始め、徐々に高めながら音楽的変化を観察するのが実験的アプローチとして有効です。
-
-# 8. 録音
-
-## 8-1 somax.audiorecord
-
-app3またはオーディオテンプレート使用時に利用できる録音オブジェクトです。
-
-- \[somax.audiorecord\] を配置（またはapp3に組み込み済み）
-
-- メッセージ「start」で録音開始
-
-- メッセージ「stop」で停止
-
-- メッセージ「write ファイル名.aif」でAIFFファイルとして保存
-
-## 8-2 sfrecord~ （Max標準録音）
-
-MIDIコーパス（Corpus）使用時など、Somax2のオーディオアウトプットをMaxパッチ内で録音する場合はsfrecord~を使います。
-
-- \[sfrecord~ 2\] を配置（ステレオの場合）
-
-- Somax2の最終オーディオ出力をsfrecord~の入力へ接続
-
-- メッセージ「open ファイル名.aif」で保存先を設定
-
-- メッセージ「1」で録音開始 → 「0」で停止
-
-- 自動的にAIFFファイルが保存される
-
-💡 録音ファイルはすぐ再生して音質・レベルを確認しましょう。クリッピングがある場合はゲイン調整してから再録音。
-
-## 8-3 DAWで録音する
-
-- MIDIコーパス使用時：MaxのMIDI出力をDAWのMIDIトラックへ → DAW側のソフトシンセを鳴らして録音
-
-- オーディオの場合：Max Audio OutをDAWのオーディオ入力へルーティング（BlackHoleなどの仮想オーディオデバイスを使う。IAC DriverはMIDI専用なので音声には使えない）
-
-**⚠ 外部ルーティングを使う場合はサンプリングレートをMaxとDAWで一致させてください。**
-
+⚠ 外部にルーティングするときは、Max と DAW のサンプリングレートを揃えてください。
 
 # 9. 付録
 
-## A. 主要オブジェクト一覧
+## A. オブジェクト一覧
 
-| **オブジェクト名**       | **役割**                                                                       |
-|--------------------------|--------------------------------------------------------------------------------|
-| somax.server             | 中枢システム。コーパス（Corpus）管理・分析エンジン・生成アルゴリズム。必ず最初に起動。   |
-| somax.player             | MIDIを生成・出力するエージェント本体。コーパス参照・パラメータによる音符選択。 |
-| somax.audioplayer        | オーディオコーパスを再生するPlayer。グレイン（grain）合成で出力。                   |
-| somax.midiinfluencer     | MIDIノート入力をリアルタイム分析してServerに送るブリッジ。                     |
-| somax.audioinfluencer    | オーディオ入力を分析してServerに送るブリッジ。DSP必須。                        |
-| somax.midicorpusbuilder  | MIDIファイルからコーパス（.json）を生成。                                      |
-| somax.audiocorpusbuilder | オーディオファイルからコーパス（.json）を生成。                                |
-| somax.audiorecord        | Somax2のオーディオ出力を録音・保存。                                           |
-| somax.atom               | 素材に付けたラベルを atom として扱う（v2.7.0以降）。                            |
-| somax.filter             | Playerの出力をラベルで絞り込む（v2.7.0以降）。                                  |
+| オブジェクト | 役割 |
+|---|---|
+| somax.server ／ .app | 全体を動かす中心。Run、テンポ、corpuspath |
+| somax.player ／ .app | 演奏するエージェント |
+| somax.audioinfluencer ／ .app | 音声の入力を分析して渡す |
+| somax.midiinfluencer ／ .app | MIDI の入力を分析して渡す |
+| somax.audiorenderer | 選んだ断片を音声で鳴らす |
+| somax.midirenderer | 選んだ断片を MIDI で出す（要確認） |
+| somax.audiocorpusbuilder | 音声ファイルからコーパスを作る |
+| somax.midicorpusbuilder | MIDI ファイルからコーパスを作る |
+| somax.audiorecord | 演奏しながら録ってコーパスにする |
+| somax.regions | コーパスの範囲を扱う（要確認） |
+| somax.filter | 出力をラベルで絞り込む（v2.7） |
+| somax.atom ／ .app | ラベルを atom として扱う（v2.7） |
 
-## B. overviewタブ対応表
+## B. Overview 対応表
 
-| **タブ名**    | **内容**                   | **学習目的**                               |
-|---------------|----------------------------|--------------------------------------------|
-| app1          | 1Server + 1Player基本      | 最初の起動・サンプルコーパス・MIDI出力設定 |
-| app2          | MIDIPlayer詳細         | MIDIチャンネル設定・複数コーパスマッピング |
-| app3          | オーディオPlayer＋録音 | audioplayer・audiorecord・DSP設定          |
-| max1〜2       | OSC接続カスタマイズ        | Serverへの直接コマンド・接続設定           |
-| max3〜4       | corpusbuilder詳細          | コーパス分析パラメータ・動的切り替え       |
-| max5〜6       | influencer応用             | 複数ソース同時・state/regionフィルター     |
-| max7〜8       | Player相互接続             | Player同士のInfluencer参照パターン         |
-| Mimetism      | 模倣戦略パッチ             | 演奏者追従・デュエット型パフォーマンス     |
-| Harmonization | 和声（harmonic）付け戦略パッチ         | 旋律（melodic）+伴奏型・ハーモニー追従                |
-| Installation  | 自律演奏パッチ             | 展示・インスタレーション・長時間自律       |
-| Help Center   | ドキュメント・FAQ          | 公式ドキュメント確認・IRCAMフォーラム      |
+| タブ | 入っているもの | 使いどころ |
+|---|---|---|
+| App Tutorials | 1 First Steps ／ 2 Audio Corpus Builder ／ 3 Script your Environment ／ 4 Save and Load Presets ／ 5 Using Custom Labels | 最初に。画面つきで使い方を覚える |
+| Max Tutorials | 1 Basic Workflow 〜 8 Real Time Corpus Recording | 自分でパッチを組むとき |
+| Performance Strategies | Template 1〜4 Players ／ Mimetism ・ Harmonization ・ Installation | 演奏の出発点、振る舞いのレシピ |
+| Help Center | オブジェクトの説明、somax_parameter_docs.txt | 調べるとき |
+| Credits | 概要と開発者 | — |
 
 ## C. トラブルシューティング
 
-| **症状**                                  | **確認・対処**                                                                                                                                                         |
-|-------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **Somax2が動かない / Playerが反応しない** | serverが起動しているか確認。PlayerウィンドウのステータスがConnectedか。serverが先に起動しているか。                                                                    |
-| **音が出ない（MIDI）**                    | MIDIアウトプットの設定を確認。Max環境設定→MIDIでポートが認識されているか。外部音源のMIDI受信チャンネルと一致しているか。外部のシンセやDAWに送る場合は、IAC Driver（Mac）またはloopMIDI（Win）が必要。 |
-| **音が出ない（Audio）**                   | DSPがオンになっているか（option+/）。Audio Statusでサンプリングレートを確認（44100 or 48000）。                                                                        |
-| **Influencerが反応しない**                | ServerのURLとInfluencerの接続先URLが一致しているか。InfluencerのConnectボタンを押したか。ServerウィンドウでInfluencer一覧を確認。                                      |
-| **演奏がすぐ止まる（reactive）**          | timeoutが0になっていないか。Influencer接続が切れていないか確認。                                                                                                       |
-| **演奏が変化しない・単調** | Continuity を下げる。Balance の external を上げて入力に反応させる。コーパスの素材を変える。 |
-| **コーパスが読み込めない**                | ファイルパスに日本語・スペースが含まれていないか（英数字のみのパスを推奨）。ファイルが .mid / .aif / .wav の正しい形式か。                                             |
-| **Buildが終わらない**                     | ファイルサイズが大きすぎる可能性。5〜10分程度のMIDI/音声から始める。                                                                                                   |
-| **複数起動でポートが衝突**                | 2つ目のSomax2インスタンスはポートを変更（例：4766）。各PlayerのServerアドレスを対応するポートに設定。                                                                |
+| 症状 | 確認・対処 |
+|---|---|
+| **動かない・反応しない** | Server が RUNNING か。Player の Corpus の Enable がオンか。入力を使うなら Influencer の Enabled と、Player の Influence Sources で選んでいるか |
+| **音が出ない（音声）** | Max のオーディオがオンか（「Audio output is not enabled!」が出ていないか）。Audio Out のチャンネル |
+| **音が出ない（MIDI）** | MIDI の出力先（AU DLS Synth 1 など）を選んでいるか。外部に送る場合は IAC Driver（Mac）／ loopMIDI（Windows） |
+| **すぐ止まる（reactive）** | 入力が来ているか。Timeout の値と、Timeout のスイッチ |
+| **変化しない・単調** | Continuity を下げる。Balance の external を上げて入力に反応させる。コーパスの素材を変える |
+| **止まりがち** | Quality を off にする。Region Filter で範囲を狭めすぎていないか |
+| **コーパスがメニューに出ない** | refresh を押す。corpuspath の場所に保存されているか。ファイル名に日本語や空白がないか |
+| **作るのに時間がかかる** | 素材が長すぎる可能性。5〜10分程度から始める |
 
 ## D. 参考リンク
 
@@ -678,13 +562,40 @@ MIDIコーパス（Corpus）使用時など、Somax2のオーディオアウト�
 
 - Somax2 GitHub　https://github.com/DYCI2/Somax2
 
+- Somax2 プロジェクトページ（IRCAM）　http://repmus.ircam.fr/somax2
+
 - Somax2 リリースノート（v2.7.0のMFCC・atom）　https://github.com/DYCI2/Somax2/releases
 
 - 日本語参考記事（DSガレージ）　https://note.com/dsgarage/n/n7c138a3fbec4
 
 - Max/MSP公式　https://cycling74.com/
 
-Somax2活用ガイド　完全版
+
+
+---
+
+## E. 主なメッセージ（somax_parameter_docs.txt より）
+
+Max でパッチを組むときや、メッセージで操作するときに使います。全項目は Help Center の somax_parameter_docs.txt にあります。
+
+| 対象 | やること | メッセージ |
+|---|---|---|
+| Server | 起動 ／ Run | `initialize` ／ `active <1/0>` |
+| Server | テンポ ／ テンポの入力元 | `tempo <1..∞>` ／ `temposource <名前>` |
+| Server | コーパスの保存場所 | `corpuspath /path/to/folder` |
+| Player | 有効にする | `enabled <1/0>` |
+| Player | コーパスを選ぶ ／ 一覧を更新 | `corpus symbol <名前>` ／ `corpus refresh` |
+| Player | モード | `mode <continuous / reactive>` |
+| Player | 重み（4層） | `weights <0..1> <0..1> <0..1> <0..1>` |
+| Player | 音を出す確率 | `outputprobability <0..1>` |
+| Player | 1回出力させる | `bang` |
+| Player | N 番目の断片へ飛ぶ ／ ランダムに飛ぶ | `jump N bang` ／ `jump -1 bang` |
+| Player | 入力を手で与える | `influence pitch <0..127>` ／ `influence chroma <12個の0..1>` |
+| Player | パラメータをすべて表示 | `dump` |
+| Player（音声出力） | 鳴らす ／ 音量 | `audiooutput enabled <1/0>` ／ `audiomixer gain <-70..6>` |
+| Player（MIDI出力） | 出力先 ／ チャンネル | `midioutput device "名前"` ／ `midioutput channel <0..16>` |
+| AudioInfluencer | 有効にする ／ 出だしの検出方法 | `audioinfluencer enabled <1/0>` ／ `audioinfluencer onsetmethod <yin/bonk/external>` |
+| MidiInfluencer | 有効にする ／ 和音とみなす時間 | `midiinfluencer enabled <1/0>` ／ `midiinfluencer chordthreshold <ms>` |
 
 ---
 
@@ -692,18 +603,17 @@ Somax2活用ガイド　完全版
 
 以下は実機での動作確認が必要な項目です。授業で学生と触りながらブラッシュアップします。
 
-- [x] **state / region filter** — v2.7 の Player1 パネルに Region Filter と State がある（5-5）
-- [x] **MFCC の influence** — Balance の mfcc 2本と、Influence Sources の M 列（5-6）
-- [x] **授業環境のバージョン** — 大学のPCは v2.7（MFCCが使える）
-- [ ] **play mode** — Reactive 以外のモード名と動き
-- [ ] **Timeout** — 単位と、スイッチをオフにしたときの動き
-- [ ] **Continuity** — 値の範囲（テンプレートでは 1.50）
-- [ ] **Cut ／ Sparse** — スイッチで何が切り替わるか
-- [ ] **Memory length ／ Pitch match（mod12）** — 意味
-- [ ] **Influence Sources の CO ／ delay ／ i/o 列** — 意味
+- [ ] **Sparse** — スイッチで何が切り替わるか（パラメータ一覧に説明なし）
+- [ ] **Output Selection（outputfrom）** — 何を選ぶ設定か
+- [ ] **Influence Sources の M ／ delay ／ i/o 列** — パラメータ一覧に記載なし
+- [ ] **Pitch match（mod12）** — 意味
 - [ ] **State の表示（0 / 235）** — 何の数か
-- [ ] **Corpus Recording** — 使い方
-- [ ] **somax.player と somax.audioplayer** — v2.7 のテンプレートでは Player1 がオーディオコーパスを鳴らしている。audioplayer が別にあるのか
-- [ ] **OSCポート番号** — デフォルト 4765 が正しいか（画面には出ていない）
-- [ ] **max7〜8 Player相互参照** — Influence Sources で別の Player を選べるか
-- [ ] **入力と素材の組み合わせ** — MIDIコーパスをマイク入力で、オーディオコーパスをMIDI入力で反応させられるか（3-3の表）
+- [ ] **Timeout の単位** — 秒か
+- [ ] **Influence Sources で別の Player を選べるか** — 7-2 の役割の例の前提
+- [ ] **somax.midirenderer ／ somax.regions** — 役割
+- [ ] **Mimetism ／ Harmonization ／ Installation** — 各パッチの設定内容
+- [ ] **入力と素材の組み合わせ** — MIDI のコーパスを音声入力で、音声のコーパスを MIDI 入力で反応させられるか（3-5 の表）
+- [x] **授業環境のバージョン** — 大学のPCは v2.7
+- [x] **Region ／ MFCC ／ Cut ／ Continuity の範囲 ／ CO 列 ／ Memory length** — パラメータ一覧と画面で確認（5章）
+
+Somax2活用ガイド　完全版
