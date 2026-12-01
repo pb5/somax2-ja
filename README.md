@@ -14,9 +14,16 @@ IRCAM Forum Somax2 for Max — 全操作・全パラメータ解説
 | somax2_guide_v2.7.docx | このガイドの Word 版（README.md と同じ内容） |
 | old/somax2_complete_old.docx | 旧版（2026年12月1日、v2.7 の画面で確認する前のもの）。存在しないタブやパラメータの記述を含むため、参照しないでください |
 
-この資料はIRCAM Somax2（Max版）の全操作を一冊で参照できるように編集したガイドです。
+## Somax2 とは
 
-インストールから起動・コーパス作成・パラメータの詳細設定・複数Playerによるアンサンブルまで、必要な情報を順に解説します。概念図や操作手順・パラメータ表・実験レシピを中心に構成しています。
+> Max application and library for live co-creative interaction with musicians in improvisation, composition or installation scenarios.
+> Developed by the Music Representation team at IRCAM.
+>
+> — Somax2 Overview より
+
+即興・作曲・インスタレーションの場面で、演奏者とライブで共に音楽を創り出すための、Max のアプリケーションおよびライブラリです。IRCAM の Music Representation チームが開発しています。
+
+このガイドは、Somax2 の操作を一冊で参照できるようにまとめたものです。インストールと起動、コーパスの作成、Influencer、全パラメータ、Overview の全タブ、複数 Player でのアンサンブル、録音までを扱います。
 
 Overview の5つのタブ（App Tutorials ／ Max Tutorials ／ Performance Strategies ／ Help Center ／ Credits）の中身と、Help Center にあるパラメータ一覧（somax_parameter_docs.txt）をもとにしています。
 
