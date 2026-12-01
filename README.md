@@ -67,7 +67,7 @@ Somax2の画面やメッセージは英語です。このガイドでは画面�
 
 **7. 複数Playerでアンサンブル**　Template 2〜4 Players / 役割の例 / Advanced Players Interaction
 
-**8. 演奏の録音**　sfrecord~ / DAW
+**8. 演奏の録音**　Quick Record / from Max 1 で Logic へ / Logic でまとめる / sfrecord~
 
 **9. 付録**　オブジェクト一覧 / Overview対応表 / トラブルシューティング / 参考リンク / 主なメッセージ
 
@@ -532,21 +532,44 @@ Max Tutorials の「5 - Advanced Players Interaction」で扱われています�
 
 Somax2 の演奏を録音して残す方法です。somax.audiorecord はコーパスを作るための録音なので（3-4）、演奏の録音には使いません。
 
-## 8-1 sfrecord~（Max 標準）
+Somax2 の音の出口は2通りあり、それによって録り方が変わります。
 
-- `[sfrecord~ 2]` を置く（ステレオの場合）
-- Somax2 の最終的な音声出力を sfrecord~ の入力へつなぐ
-- `open ファイル名.wav` で保存先を決める
-- `1` で録音開始、`0` で停止
+| | A：Max の中で鳴る | B：MIDI で外に出る |
+|---|---|---|
+| 見分け方 | パッチに somax.audiorenderer がある（例：Mimetism、Installation） | パッチに somax.midirenderer と noteout がある（例：Harmonization） |
+| 録り方 | Max の Quick Record | from Max 1 で Logic に送り、Logic の音源で鳴らして録る |
 
-💡 録ったらすぐ再生して、音が入っているか、割れていないかを確かめてください。
+## 8-1 Quick Record（Max の中で鳴る音）
 
-## 8-2 DAW で録音する
+Max のメニュー **Extras → Quick Record** は、Max のオーディオから出ている音をそのままファイルにします。パッチを書き換える必要はありません。
 
-- MIDI のコーパス：Max の MIDI 出力を DAW の MIDI トラックへ送り、DAW のソフトシンセで鳴らして録音する
-- 音声：Max の音声出力を、BlackHole などの仮想オーディオデバイスで DAW の入力へ送る（IAC Driver は MIDI 専用なので音声には使えない）
+- **Choose a directory** で保存先を選ぶ
+- **Ch 1** を 1、**Ch 2** を 2 にする（ステレオ）
+- **Record** で録音開始、もう一度押して停止
+- Sample rate（44100 など）と Sample type（16-bit integer など）も選べる
 
-⚠ 外部にルーティングするときは、Max と DAW のサンプリングレートを揃えてください。
+⚠ Quick Record に入るのは Max のオーディオから出る音だけです。noteout で Max の外のシンセ（AU DLS Synth など）を鳴らしている音は入りません。
+
+## 8-2 from Max 1 で Logic に送る（MIDI で外に出る音）
+
+- パッチの noteout の出力先のメニュー（初めは AU DLS Synth 1）を **from Max 1** に替える
+- Logic でソフトウェア音源のトラックを作ると、Somax2 の MIDI でその音源が鳴る
+- Logic のトラックを録音待機にして録る。MIDI として録れるので、あとから音色も変えられる
+
+## 8-3 Logic でまとめる
+
+Harmonization のように、入力（サックス）は Max の中で、Somax2（ピアノ）は MIDI で外に出るパッチでは、両方を同時に録って Logic でまとめます。
+
+- Logic で録音を始め、続けて Quick Record の Record を押してから、パッチを鳴らす
+- Quick Record のファイルを Logic のオーディオトラックに置き、サックスの波形の頭とピアノの MIDI の頭を合わせる
+- 音量を整え、ファイル → バウンス → プロジェクトまたはセクション（File → Bounce → Project or Section）で書き出す
+
+💡 Quick Record のファイルは、どのパッチのものでも Logic に入れて、音量を整えたり他の録音と重ねたりできます。
+
+## 8-4 ほかの方法
+
+- **sfrecord~**：Max のパッチの中で録る。`[sfrecord~ 2]` に最終出力をつなぎ、`open ファイル名.wav` → `1` で開始、`0` で停止
+- **BlackHole**：Max の音声を、仮想オーディオデバイスで DAW の入力に送って録る（IAC Driver は MIDI 専用なので音声には使えない）
 
 # 9. 付録
 
