@@ -27,6 +27,10 @@ Somax2の画面やメッセージは英語です。このガイドでは画面�
 | 影響 | influence | Playerが次の音を選ぶときの手がかり |
 | 内部／外部 | internal ／ external | 自分の演奏を手がかりにするか、外の入力を手がかりにするか |
 | 旋律の／和声の | melodic ／ harmonic | influenceの種類 |
+| 音高 | pitch | 旋律の手がかりになる特徴 |
+| 和音の構成音 | chroma | 和声の手がかりになる特徴（12音それぞれの強さ） |
+| 音色 | MFCC | 音色の手がかりになる特徴（v2.7.0以降） |
+| 比べる単位 | atom | pitch・chroma・MFCC・自作ラベルなど、断片どうしを比べるときの単位 |
 | 演奏モード | play mode（reactive ／ continuous） | 入力に反応して弾くか、自分で弾き続けるか |
 | 連続性 | continuity | 直前の位置の近くから次の音を選ぶ強さ |
 | 切断 | cut | コーパス内の別の場所へ飛ぶ頻度 |
@@ -44,7 +48,7 @@ Somax2の画面やメッセージは英語です。このガイドでは画面�
 
 **4. Influencerを接続する**　midiinfluencer / audioinfluencer / OSC接続
 
-**5. 全パラメータ詳解**　play mode / timeout / continuity / quality / sparse / cut / probability / influence 4レイヤー / beat alignment
+**5. 全パラメータ詳解**　play mode / timeout / continuity / quality / sparse / cut / probability / influence 4レイヤー / beat alignment / MFCC（音色）と atom
 
 **6. overviewタブ全解説**　app1〜3 / max1〜8 / Mimetism / Harmonization / Installation
 
@@ -66,7 +70,7 @@ Somax2は複数のコンポーネントが連携して動作します。全体�
 | **somax.player**          | 実際に音楽を生成・出力するエージェント。コーパスを参照し、パラメータに従って次の音符を選択して演奏する。MIDIまたはオーディオで出力。  |
 | **somax.audioplayer**     | 音声コーパス専用のPlayer。グレイン（grain）合成でオーディオを直接出力。                                                                        |
 | **somax.midiinfluencer**  | 外部MIDIノート（キーボード・MIDI楽器）をServerに送るブリッジ。演奏者の旋律（melodic）・ハーモニー情報をリアルタイム分析。                        |
-| **somax.audioinfluencer** | 外部オーディオ（マイク・ファイル）をServerに送るブリッジ。音声スペクトル（spectrum）・ピッチを分析してServerへ。                                  |
+| **somax.audioinfluencer** | 外部オーディオ（マイク・ファイル）をServerに送るブリッジ。音声から pitch（音高）・chroma（和音の構成音）を、v2.7.0以降は MFCC（音色）も分析してServerへ。                                  |
 | **Corpus（コーパス）**    | MIDIまたは音声ファイルを分析したデータベース。Playerが音符選択の参照元として使用。.json形式で保存される。                             |
 
 ## 1-2 信号の流れ
@@ -211,24 +215,22 @@ Somax2のMIDI出力先を設定しないと音が聞こえません。Macなら�
 
 ### 分析の仕組み
 
-audiocorpusbuilderはオーディオを以下の観点で分析します：
+audiocorpusbuilderは音声を短い断片（セグメント）に区切り、断片ごとに次の特徴を分析して記録します。Somax2はこの特徴を単位（atom）にして、いまの演奏に合う断片を探します。
 
-- スペクトル（spectrum）情報（周波数成分の変化パターン）
+| atom | 日本語 | 何を見ているか |
+|---|---|---|
+| pitch | 音高 | 旋律（melodic）の手がかり |
+| chroma | 和音の構成音 | 和声（harmonic）の手がかり |
+| MFCC | 音色 | 音色の手がかり（v2.7.0以降。詳しくは5-6） |
 
-- 音量エンベロープ
-
-- ピッチ推定（有音部分）
-
-- オンセット（音の発音タイミング）
-
-これらを時系列のセグメントとして記録し、類似度検索に使います。
+⚠ v2.6.1以前のSomax2で作ったオーディオコーパスには MFCC が入っていません。audiocorpusbuilder の Version Update で新しい形式に更新できます。
 
 ## 3-3 MIDIコーパスとオーディオコーパスの比較
 
 |                    | **MIDIコーパス**                   | **オーディオコーパス**       |
 |--------------------|------------------------------------|------------------------------|
 | **出力形式**       | MIDIノート列                       | オーディオ（グレイン再生）   |
-| **分析情報**       | ピッチ・ベロシティ・デュレーション | スペクトル・音量・ピッチ推定 |
+| **分析情報**       | pitch（音高）・chroma（和音の構成音） | pitch・chroma、v2.7.0以降は MFCC（音色）も |
 | **出力（鳴らし方）** | MIDI音源で鳴らす。Max内のシンセ、Mac内蔵のAU DLS Synth、外部シンセ、DAWのどれでもよい | コーパスの音そのものをMax内で再生する |
 | **入力（Influencer）** | MIDI（キーボード・MIDIファイル）でも、オーディオ（マイク・音声ファイル）でもよい | 同左 |
 | **向いている素材** | 旋律（melodic）・和音の明確な音楽             | テクスチャー・環境音・声     |
@@ -279,13 +281,13 @@ InfluencerはSomax2を外部音楽入力に「反応」させるためのブリ�
 
 ### 分析している情報
 
-- スペクトル（spectrum）の重心・分布（音色の変化）
+- pitch（音高）：旋律（melodic）の手がかり
 
-- ピッチ推定（有音部分のみ）
+- chroma（和音の構成音）：和声（harmonic）の手がかり
 
-- 音量・オンセット（onset）検出
+- MFCC（音色）：v2.7.0以降。声やギターの音色の違いを手がかりにできる（5-6）
 
-audioinfluencerは音声信号からピッチや和声（harmonic）を推定するため、明確な単音の旋律（melodic）よりもテクスチャー系素材に適した反応をする傾向があります。
+マイクで入れた音も、Somax2はまず pitch と chroma に置き換えて受け取ります。v2.7.0以降は、これに音色（MFCC）が加わります。
 
 ## 4-3 OSCによる接続確認
 
@@ -324,6 +326,8 @@ Playerウィンドウで操作できるパラメータをすべて解説しま�
 
 Somax2の音楽的反応を最も細かくコントロールできる部分です。4つのレイヤーそれぞれに0〜1の重みを設定します。
 
+この4つは pitch（旋律）と chroma（和声）の2つの手がかりを、内部・外部に分けたものです。v2.7.0以降は MFCC（音色）の influence も使えます（5-6）。
+
 | **色** | **種別**                | **参照ソース**            | **動作・効果**                                                                                                                                             |
 |--------|-------------------------|---------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | 🟢 緑  | 内部インフルエンス（internal influence） 旋律 | 自分自身の 直前の出力     | 自分の出力した旋律ラインを参照して次の音符を決定。値が高いほど「自分の流れ」を継続しようとする。コーパス内の位置が旋律的に自然な次の音符に引き寄せられる。 |
@@ -361,6 +365,32 @@ overviewのmax系チュートリアルで詳しく扱われる機能です。コ
 - 複数コーパスをシーンごとにマッピングすることで演奏の形式的構造を設計できる
 
 💡 state/region filterはLive演奏で曲の構成を制御するときに強力です。max5〜max6チュートリアルを参照してください。
+
+## 5-6 MFCC（音色）と atom【v2.7.0以降】
+
+### MFCCとは
+
+MFCC（Mel-Frequency Cepstral Coefficients、メル周波数ケプストラム係数）は、音色の特徴を十数個の数値にまとめたものです。同じ高さの音でも、声とギター、こすった音とはじいた音では値が違います。音声認識や楽器の判別で広く使われています。
+
+### Somax2での扱い
+
+- v2.6.1以前のSomax2は、主に pitch（音高）と chroma（和音の構成音）の2つを手がかりにしていて、音色は見ていませんでした
+- v2.7.0 で MFCC が atom（比べる単位）に加わりました。コーパスを作る（build）ときに分析され、各断片に記録されます
+- 演奏中の入力からも MFCC を取り出し、influence として使えます
+- MFCCは音声から計算する値です。主に、オーディオコーパスとオーディオ入力（マイク・音声ファイル）で意味を持ちます
+
+### 使いどころ
+
+- 音の高さではなく、音色の近さで返したいとき：声で囁くと囁きに近い断片が、叩くと打撃音に近い断片が返ってくる、という反応をねらえます
+- 環境音や声など、音高がはっきりしない素材をコーパスにするとき：pitch や chroma だけでは手がかりが少ない素材です
+
+### 自分で作る atom（custom atoms）
+
+- Reaper や Audacity で素材にラベル（区間の名前）を付けておくと、そのラベルを pitch・chroma・MFCC と同じように atom として使えます
+- somax.atom：ラベルを atom として扱うオブジェクト
+- somax.filter：Playerの出力をラベルで絞り込むオブジェクト
+
+⚠ MFCC の influence を画面のどこで有効にするか、重みをどう付けるかは要確認です（末尾の要確認リスト）。
 
 # 6. overviewタブ全解説
 
@@ -582,6 +612,8 @@ MIDIコーパス（Corpus）使用時など、Somax2のオーディオアウト�
 | somax.midicorpusbuilder  | MIDIファイルからコーパス（.json）を生成。                                      |
 | somax.audiocorpusbuilder | オーディオファイルからコーパス（.json）を生成。                                |
 | somax.audiorecord        | Somax2のオーディオ出力を録音・保存。                                           |
+| somax.atom               | 素材に付けたラベルを atom として扱う（v2.7.0以降）。                            |
+| somax.filter             | Playerの出力をラベルで絞り込む（v2.7.0以降）。                                  |
 
 ## B. overviewタブ対応表
 
@@ -619,6 +651,8 @@ MIDIコーパス（Corpus）使用時など、Somax2のオーディオアウト�
 
 - Somax2 GitHub　https://github.com/DYCI2/Somax2
 
+- Somax2 リリースノート（v2.7.0のMFCC・atom）　https://github.com/DYCI2/Somax2/releases
+
 - 日本語参考記事（DSガレージ）　https://note.com/dsgarage/n/n7c138a3fbec4
 
 - Max/MSP公式　https://cycling74.com/
@@ -636,4 +670,7 @@ Somax2活用ガイド　完全版
 - [ ] **beat alignment** — on/off の実際の挙動
 - [ ] **state / region filter** — 現バージョンに実装されているか
 - [ ] **max7〜8 Player相互参照** — OSCメッセージでの登録手順が実態と一致するか
+- [ ] **入力と素材の組み合わせ** — MIDIコーパスをマイク入力で、オーディオコーパスをMIDI入力で反応させられるか（3-3の表）
+- [ ] **授業環境のバージョン** — Package Manager で v2.7.0以降か（MFCCが使えるか）
+- [ ] **MFCC の influence** — 画面のどこで有効にし、重みをどう付けるか
 - [ ] **somax.audioplayer のパラメータ名** — grain size / overlap の表記がUIと一致するか
