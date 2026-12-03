@@ -14,6 +14,8 @@ IRCAM Forum Somax2 for Max — 全操作・全パラメータ解説
 | somax2_guide_v2.7.docx | このガイドの Word 版（README.md と同じ内容） |
 | old/somax2_complete_old.docx | 旧版（2026年12月1日、v2.7 の画面で確認する前のもの）。存在しないタブやパラメータの記述を含むため、参照しないでください |
 
+紹介記事（note）：[IRCAM「Somax2」の日本語ガイドを公開しました（v2.7対応）](https://note.com/pb5/n/nf99b98d10384)
+
 ## Somax2 とは
 
 > Max application and library for live co-creative interaction with musicians in improvisation, composition or installation scenarios.
